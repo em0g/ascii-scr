@@ -29,12 +29,17 @@ struct Vtx {
     return dx * dy < 0 ? ch("/") : ch("\\")
 }
 
-/// The character grid everything is drawn into: a tiny depth-buffered
-/// rasterizer whose pixels are text cells.
+/// The character grid everything is drawn into: a depth-buffered
+/// rasterizer whose pixels are text cells. Triangles, threads and single
+/// characters go to the GPU when there is one (`Raster`) and are in the cells
+/// after `flush`; what is written into the cells directly is the floor under them.
 final class CellBuffer {
     let cols: Int
     let rows: Int
     let count: Int
+    private var raster: Raster?
+    /// characters that show only against the floor and the water, put in when everything else is
+    private var faint: [(s: V3, g: UInt8, c: V3)] = []
 
     var depth: [Float]
     var mat: [UInt8]
@@ -55,9 +60,13 @@ final class CellBuffer {
         par = [V3](repeating: .zero, count: count)
         glyph = [UInt8](repeating: 0, count: count)
         color = [V3](repeating: .zero, count: count)
+        raster = Raster(cols: cols, rows: rows)
     }
 
     func clear() {
+        raster?.tris.count = 0
+        raster?.points.count = 0
+        faint.removeAll(keepingCapacity: true)
         for i in 0..<count {
             depth[i] = .greatestFiniteMagnitude
             mat[i] = 0
@@ -67,16 +76,74 @@ final class CellBuffer {
         }
     }
 
+    /// One cell for the GPU: the one the point is in, whatever it carries.
+    @inline(__always) private func point(_ r: Raster, _ x: Float, _ y: Float, _ z: Float, _ tag: UInt32, _ lum: Float, _ p: V3) {
+        guard r.points.make(room: 1) else { return }
+        r.points.at[r.points.count] = RasterVtx(x: x.rounded(.down) + 0.5, y: y.rounded(.down) + 0.5, z: z, lum: lum,
+                                                px: p.x, py: p.y, pz: p.z, tag: tag)
+        r.points.count += 1
+    }
+
     /// One finished character at a projected point.
     @inline(__always) func plot(_ s: V3, _ g: UInt8, _ c: V3) {
         guard s.x >= 0, s.y >= 0, s.x < Float(cols), s.y < Float(rows) else { return }
-        let i = Int(s.y) * cols + Int(s.x)
-        if s.z >= depth[i] { return }
-        depth[i] = s.z
+        if let r = raster {
+            point(r, s.x, s.y, s.z, UInt32(Mat.direct), Float(g), c)
+            return
+        }
+        put(Int(s.y) * cols + Int(s.x), s.z, g, c)
+    }
+
+    @inline(__always) private func put(_ i: Int, _ z: Float, _ g: UInt8, _ c: V3) {
+        if z >= depth[i] { return }
+        depth[i] = z
         mat[i] = Mat.direct
         oid[i] = 0
         glyph[i] = g
         color[i] = c
+    }
+
+    /// A character that is seen only where nothing stands behind it: against the floor, the water, or another such.
+    func plotFaint(_ s: V3, _ g: UInt8, _ c: V3) {
+        guard s.x >= 0, s.y >= 0, s.x < Float(cols), s.y < Float(rows) else { return }
+        faint.append((s, g, c))
+    }
+
+    /// Everything drawn since `clear` is in the cells after this.
+    func flush() {
+        if let r = raster, r.tris.count + r.points.count > 0 {
+            // a GPU that fails once is not asked again: this frame is without what was drawn, the next are filled here
+            if r.draw() { take(r) } else { raster = nil }
+        }
+        for f in faint {
+            let i = Int(f.s.y) * cols + Int(f.s.x)
+            let m = mat[i]
+            if m == Mat.empty || m == Mat.sand || m == Mat.direct { put(i, f.s.z, f.g, f.c) }
+        }
+        faint.removeAll(keepingCapacity: true)
+    }
+
+    /// What the GPU drew goes in wherever it is nearer than the floor.
+    private func take(_ r: Raster) {
+        let (attr, tag, far) = r.cells
+        for i in 0..<count {
+            let t = tag[i]
+            if t == 0 { continue }
+            let z = far[i] * Raster.far
+            if z >= depth[i] { continue }
+            let a = attr[i]
+            let m = UInt8(truncatingIfNeeded: t)
+            depth[i] = z
+            mat[i] = m
+            oid[i] = UInt16(truncatingIfNeeded: t >> 8)
+            if m == Mat.direct {
+                glyph[i] = UInt8(a.w)
+                color[i] = V3(a.x, a.y, a.z)
+            } else {
+                lum[i] = a.w
+                par[i] = V3(a.x, a.y, a.z)
+            }
+        }
     }
 
     /// A stroke between two projected points, drawn with the character that
@@ -102,12 +169,17 @@ final class CellBuffer {
         let span = max(abs(dx), abs(dy))
         if span > 4000 { return }
         let n = max(Int(span.rounded(.up)), 1)
+        let tag = UInt32(m) | UInt32(id) << 8
         for k in 0...n {
             let t = Float(k) / Float(n)
             let x = a.x + dx * t, y = a.y + dy * t
             guard x >= 0, y >= 0, x < Float(cols), y < Float(rows) else { continue }
-            let i = Int(y) * cols + Int(x)
             let z = a.z + (b.z - a.z) * t
+            if let r = raster {
+                point(r, x, y, z, tag, lumA + (lumB - lumA) * t, p)
+                continue
+            }
+            let i = Int(y) * cols + Int(x)
             if z >= depth[i] { continue }
             depth[i] = z
             mat[i] = m
@@ -130,6 +202,16 @@ final class CellBuffer {
         let r0 = max(0, Int((max(minY, -1) - 0.5).rounded(.up)))
         let r1 = min(rows - 1, Int((min(maxY, Float(rows) + 1) - 0.5).rounded(.down)))
         if c0 > c1 || r0 > r1 { return }
+        if let g = raster {
+            guard g.tris.make(room: 3) else { return }
+            let tag = UInt32(m) | UInt32(id) << 8
+            let v = g.tris.at + g.tris.count
+            v[0] = RasterVtx(x: x0, y: y0, z: a.s.z, lum: a.lum, px: a.p.x, py: a.p.y, pz: a.p.z, tag: tag)
+            v[1] = RasterVtx(x: x1, y: y1, z: b.s.z, lum: b.lum, px: b.p.x, py: b.p.y, pz: b.p.z, tag: tag)
+            v[2] = RasterVtx(x: x2, y: y2, z: c.s.z, lum: c.lum, px: c.p.x, py: c.p.y, pz: c.p.z, tag: tag)
+            g.tris.count += 3
+            return
+        }
         let inv = 1 / area
         let e: Float = -1e-4
         for r in r0...r1 {

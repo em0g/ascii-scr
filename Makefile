@@ -7,7 +7,7 @@ SWIFTC    := xcrun swiftc
 OPT       := -O -wmo -enforce-exclusivity=unchecked
 SWIFTFLAGS := $(OPT) -swift-version 5 -parse-as-library -module-name $(NAME)
 
-CORE      := $(addprefix Sources/AsciiReef/,Core.swift CellBuffer.swift Seabed.swift Fish.swift Crab.swift Anemone.swift Habitat.swift Reef.swift Weed.swift Clam.swift Aquarium.swift Scene.swift Renderer.swift)
+CORE      := $(addprefix Sources/AsciiReef/,Core.swift Raster.swift CellBuffer.swift Seabed.swift Fish.swift Crab.swift Anemone.swift Habitat.swift Reef.swift Weed.swift Clam.swift Aquarium.swift Scene.swift Renderer.swift)
 SOURCES   := $(wildcard Sources/AsciiReef/*.swift)
 INSTALL_DIR := $(HOME)/Library/Screen Savers
 

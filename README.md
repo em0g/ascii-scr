@@ -148,6 +148,12 @@ is saved as you change it. The window can be resized and zoomed.
 Everything is drawn into a small depth-buffered rasterizer whose pixels are text
 cells. A 14-inch MacBook gets a grid of about 190 by 62 characters.
 
+Each frame the fish, the crab, the anemone and the plants are built anew as
+triangles, already bent and lit. The GPU fills the grid with them: for every
+cell the nearest thing in it, with its material, its light and where on its
+surface the cell is. The floor is marched column by column on the CPU and goes
+under them. Then every cell gets its character.
+
 Characters are chosen the way you would choose them by hand. A filled surface
 takes a glyph from a ramp that goes from light to heavy: `-=+#@&%8BQ$` on the
 fish, `.:;io08` on the anemone. Anything thin, such as a fin ray or the outline
@@ -155,7 +161,8 @@ of an arm, takes the stroke that runs in its direction: `|`, `/`, `\` or `-`.
 
 | File | What is in it |
 | --- | --- |
-| `Sources/AsciiReef/CellBuffer.swift` | The rasterizer: triangles, strokes, and the pass that finds the rim of each shape. |
+| `Sources/AsciiReef/CellBuffer.swift` | The grid of cells: what is drawn into it as triangles, threads and single characters, and the pass that finds the rim of each shape. |
+| `Sources/AsciiReef/Raster.swift` | The Metal pass that fills the cells with those triangles, and reads them back. |
 | `Sources/AsciiReef/Seabed.swift` | The floor: low dunes and the rise the anemone sits on, as a height map that everything stands on. A claw leaves a hollow in it that slowly fills in again. |
 | `Sources/AsciiReef/Fish.swift` | The clownfish: where it wants to go, how the tail beat pushes it, the bending body, the face, and fins made of single rays. |
 | `Sources/AsciiReef/Crab.swift` | The crab, a Sally Lightfoot that keeps to the background: it runs sideways in short bursts behind and beside the anemone on eight legs that each find their own footing, stops dead, picks at the sand with its claws, wipes an eye, climbs in among the arms, and puts its claws up and darts away when the fish comes close. Its eyes look about on their own, on stalks that bend. |

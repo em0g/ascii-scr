@@ -259,6 +259,7 @@ final class ReefScene {
             for f in swimmers { f.draw(buf, cam, time: time) }
             if showCrab { crab.draw(buf, cam, time: time) }
         }, silt: drawSilt)
+        buf.flush()
         resolve()
         for i in lit.indices { lit[i] = .zero }
         place.finish(buf, backdrop: &lit, t: time)
@@ -278,12 +279,8 @@ final class ReefScene {
             }
             // thick at first and hiding what is behind it; thinned out, it only shows against the sand and the water
             let f = 1 - s.age / s.life
-            if f < 0.5 {
-                guard p.x >= 0, p.y >= 0, p.x < Float(cols), p.y < Float(rows) else { continue }
-                let m = buf.mat[Int(p.y) * cols + Int(p.x)]
-                if m != Mat.empty && m != Mat.sand && m != Mat.direct { continue }
-            }
-            buf.plot(p, f > 0.5 ? ch(":") : ch("."), dust * ((0.4 + 0.6 * f) * cam.fog(p.z)))
+            let col = dust * ((0.4 + 0.6 * f) * cam.fog(p.z))
+            if f < 0.5 { buf.plotFaint(p, ch("."), col) } else { buf.plot(p, f > 0.5 ? ch(":") : ch("."), col) }
         }
     }
 
