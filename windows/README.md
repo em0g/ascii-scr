@@ -44,6 +44,7 @@ processor, but without the picture tube's effects.
 |---|---|
 | **Reef**: the coral reef from [ASCII Reef](https://github.com/a0s/ascii-reef) by a0s, with a fish, a crab, an anemone and music | fish, crab, the crab's legs, the fish's lowest level, status line, music and volume |
 | **Shadertoy**: any shader from [shadertoy.com](https://www.shadertoy.com), or one of the eight that come with it, drawn in characters (see below) | which shader, all of them in turn, speed, how the characters are chosen, contrast, strength of colors, background |
+| **Pipes**: pipes in bright colors that grow through space and turn at right angles, after the 3D Pipes screen saver in Windows 95 | joints (elbows, balls or mixed), pipes at once, speed, turns, thickness, how many pipes before the screen is cleared |
 
 On the **General** page you choose an animation, a random one on each screen,
 or that they take turns every few minutes with a fade between them.
@@ -233,7 +234,7 @@ These four also take the following, which goes on top of the saved settings (`/s
 them too):
 
 ```text
-/anim shadertoy           the animation (reef, shadertoy), or random or cycle
+/anim shadertoy           the animation (reef, shadertoy, pipes), or random or cycle
 /profile "Green phosphor" a picture-tube profile
 /flat                     the picture tube without its effects
 /set tube.bloom=0.8       any setting, as /list shows them; repeat for more

@@ -93,6 +93,7 @@ namespace AsciiSS
         {
             new Reef.ReefAnimation(),
             new Shadertoy.ShadertoyAnimation(),
+            new Pipes.PipesAnimation(),
         };
 
         public static Animation Find(string id) =>
