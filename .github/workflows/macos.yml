@@ -71,7 +71,7 @@ jobs:
       - name: Pictures drawn by the .saver
         continue-on-error: true
         run: |
-          for anim in reef shadertoy; do
+          for anim in reef shadertoy pipes; do
             # the picture is taken 3 s in; with the software renderer the frames may not all come in time
             ASCIISS_SNAP="$PWD/out/saver-$anim.png" ASCIISS_ANIM=$anim ASCIISS_SEED=42 \
               build/host build/AsciiSS.saver --frames 120 --timeout 45 || true
@@ -91,7 +91,7 @@ jobs:
       - name: Pictures with no window
         continue-on-error: true
         run: |
-          for anim in reef shadertoy; do
+          for anim in reef shadertoy pipes; do
             build/cli/asciiss -anim $anim -seed 42 -snap "$PWD/out/still-$anim.png" 5 1920x1080
           done
           build/cli/asciiss -software -anim reef -seed 42 -snap "$PWD/out/still-reef-software.png" 5 1280x720

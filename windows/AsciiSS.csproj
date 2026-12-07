@@ -12,7 +12,7 @@
     <Optimize>true</Optimize>
     <DebugType>none</DebugType>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
-    <Version>1.3.0</Version>
+    <Version>1.4.0</Version>
     <Product>ASCII Screen Saver</Product>
     <Description>Animations drawn in characters, on a picture tube</Description>
     <Copyright>MIT license; ASCII Reef (c) 2026 a0s</Copyright>
