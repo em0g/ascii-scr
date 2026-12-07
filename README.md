@@ -8,7 +8,7 @@
 <p align="center">
   A screen saver for Windows, Linux and macOS with animations drawn in text characters, shown on a simulated picture tube.<br>
   The coral reef from <a href="https://github.com/a0s/ascii-reef">ASCII Reef</a>, shaders from
-  <a href="https://www.shadertoy.com">Shadertoy</a>, and the picture tube's settings from
+  <a href="https://www.shadertoy.com">Shadertoy</a>, pipes that grow through space, and the picture tube's settings from
   <a href="https://github.com/Swordfish90/cool-retro-term">cool-retro-term</a>.
 </p>
 
@@ -78,6 +78,22 @@ bright, from `.` to `@`. Eight shaders come with it:
 link and an API key of your own, paste the code, or import a file. Image, Common,
 Buffer A–D and textures work. All the shaders can also take turns, and you can set the
 speed, the contrast, the strength of the colors and how the characters are chosen.
+
+### Pipes
+
+<p align="center">
+  <img src="windows/docs/clips/pipes.webp" width="720"
+       alt="Red, green and orange pipes drawn in text characters, growing and turning at right angles on a black screen">
+</p>
+
+Pipes in bright colors grow through space and turn at right angles, after the 3D Pipes
+screen saver of Windows NT and Windows 95. When enough of them fill the screen it fades,
+and they begin again. Each piece is ray traced once, as it grows, and drawn in characters:
+as dense as the light where the pipe covers a cell, and with the edge's shape, such as
+`/`, `_` or `|`, along its edges. You can choose elbows or balls at the joints, or both,
+and set how many pipes grow at once, how fast, how often they turn, how thick they are and
+how many are drawn before it starts over. With both kinds of joints, something else may
+turn up in a joint now and then. Pipes was written by [Kling4n](https://github.com/Kling4n).
 
 On the **General** page you choose an animation, a random one on each screen, or
 that they take turns every few minutes with a fade between them.
@@ -168,9 +184,9 @@ make xscreensaver     # puts it in your own list, in ~/.xscreensaver
 ```
 
 Then choose *ASCII Screen Saver* in `xscreensaver-settings`. Its **Settings** dialog has
-the animation, the picture-tube profile, the shader and the tube's main effects. Adding it
-to your list needs `~/.xscreensaver`, which `xscreensaver-settings` writes once you have
-changed a setting in it.
+the animation, the picture-tube profile, the shader, a few settings for the reef and the
+pipes, and the tube's main effects. Adding it to your list needs `~/.xscreensaver`, which
+`xscreensaver-settings` writes once you have changed a setting in it.
 
 It also runs on its own:
 

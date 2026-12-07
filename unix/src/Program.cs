@@ -27,7 +27,7 @@ at the screen; -software asks for Apple's software renderer, as over ssh.
 
 With any of them:
 
-  -anim reef | shadertoy | random | cycle    the animation
+  -anim reef|shadertoy|pipes|random|cycle    the animation
   -profile ""Green phosphor""                  a picture-tube profile (list shows them)
   -flat                                      the picture tube without its effects
   -set tube.bloom=0.8                        any setting, as list shows them; again for more

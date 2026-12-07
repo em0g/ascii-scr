@@ -11,6 +11,7 @@
         <option id="saved"     _label="Animation: as in the settings file"/>
         <option id="reef"      _label="Reef"                 arg-set="-anim reef"/>
         <option id="shadertoy" _label="Shadertoy"            arg-set="-anim shadertoy"/>
+        <option id="pipes"     _label="Pipes"                arg-set="-anim pipes"/>
         <option id="random"    _label="Random"               arg-set="-anim random"/>
         <option id="cycle"     _label="Take turns"           arg-set="-anim cycle"/>
       </select>
@@ -43,6 +44,15 @@
       <boolean id="nocrab" _label="No crab"         arg-set="-set reef.crab=0"/>
       <boolean id="nohud"  _label="No status line"  arg-set="-set reef.hud=0"/>
 
+      <select id="joints">
+        <option id="saved"     _label="Pipe joints: as in the settings file"/>
+        <option id="elbows"    _label="Elbows at the joints" arg-set="-set pipes.joints=elbows"/>
+        <option id="balls"     _label="Balls at the joints"  arg-set="-set pipes.joints=balls"/>
+        <option id="mixed"     _label="Elbows and balls"     arg-set="-set pipes.joints=mixed"/>
+      </select>
+      <number id="pipes" type="spinbutton" arg="-set pipes.count=%" _label="Pipes at once"
+              low="1" high="6" default="2"/>
+
       <select id="fps">
         <option id="30" _label="30 frames per second"/>
         <option id="20" _label="20 frames per second" arg-set="-set tube.fps=20"/>
@@ -72,13 +82,13 @@
 
   <_description>
 Animations drawn in characters, on an old picture tube: a coral reef with a fish and a
-crab, and shaders from Shadertoy turned into characters.
+crab, shaders from Shadertoy turned into characters, and pipes that grow through space.
 
 More settings, and profiles of your own, are in the settings file; "asciiss config" says
 where it is and "asciiss list" what can be set.
 
 https://github.com/em0g/ascii-scr
 
-ASCII Reef by a0s; the picture tube after cool-retro-term by Filippo Scognamiglio; 2026.
+ASCII Reef by a0s; Pipes by Kling4n; the picture tube after cool-retro-term by Filippo Scognamiglio; 2026.
   </_description>
 </screensaver>
