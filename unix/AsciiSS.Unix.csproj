@@ -1,7 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- The screen saver for Linux (an X11 program, and a hack for XScreenSaver) and the
-       engine of the macOS screen saver (a library the .saver loads). The animations, the
-       picture tube and the settings are the same code as on Windows, in ../core. -->
+       engine of the macOS screen saver and the KDE Plasma wallpaper (a library that the
+       .saver and the wallpaper load). The animations, the picture tube and the settings are
+       the same code as on Windows, in ../core. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
@@ -21,7 +22,7 @@
     <!-- WebRequest for fetching shaders; the Windows-only parts of the core are not called here -->
     <NoWarn>$(NoWarn);SYSLIB0014;CA1416</NoWarn>
   </PropertyGroup>
-  <!-- dotnet publish -p:NativeLib=Shared: the library the macOS .saver loads -->
+  <!-- dotnet publish -p:NativeLib=Shared: the library that the macOS .saver and the KDE wallpaper load -->
   <PropertyGroup Condition="'$(NativeLib)' == 'Shared'">
     <OutputType>Library</OutputType>
     <DefineConstants>$(DefineConstants);SAVER_LIB</DefineConstants>

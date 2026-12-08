@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The wallpaper's own settings, which Plasma keeps: in kscreenlockerrc for the lock screen.
+     The screen saver's settings (the animation, the picture tube) are its own, in
+     ~/.config/asciiss/settings.ini. -->
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0 http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
+  <kcfgfile name=""/>
+  <group name="General">
+    <entry name="Image" type="String">
+      <label>The still image: on the battery, and wherever the screen saver cannot draw</label>
+      <default></default>
+    </entry>
+    <entry name="AnimateOnBattery" type="Bool">
+      <label>Draw the screen saver on the battery as well</label>
+      <default>false</default>
+    </entry>
+  </group>
+</kcfg>
