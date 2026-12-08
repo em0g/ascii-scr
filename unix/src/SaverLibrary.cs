@@ -1,11 +1,18 @@
-// The engine of the macOS screen saver: this program built as a library (dotnet publish
-// -p:NativeLib=Shared), which the .saver in ../mac loads and calls through these C
-// functions. The .saver owns the view and its OpenGL context; each call that draws is made
-// with that context current, on the main thread.
+// The engine as a library (dotnet publish -p:NativeLib=Shared), for a program that owns the
+// view and its OpenGL context and calls these C functions to draw into it: the macOS .saver
+// in ../mac, and the KDE Plasma wallpaper in ../kde, which also runs on the lock screen.
+// Each call that draws is made with the view's context current, on the thread that draws
+// it: the main thread on macOS, Qt's render thread in KDE.
 //
-//   int   asciiss_start(const char *settingsFolder)       once, before anything else
-//   void *asciiss_create(int thumbnail)                    an engine for the current context
+//   int   asciiss_start(const char *settingsFolder)       once, before anything else; NULL for the usual folder
+//   void *asciiss_create(int thumbnail)                    macOS: an engine for the current context
+//   void *asciiss_create_gl(int thumbnail, void *(*proc)(const char *name), int core)
+//                                                          an engine for the current context, whose
+//                                                          entry points proc looks up; core: OpenGL 3.3 or later
 //   int   asciiss_draw(void *engine, int width, int height)   a frame into framebuffer 0
+//   int   asciiss_draw_to(void *engine, unsigned framebuffer, int width, int height)
+//                                                          a frame into that framebuffer: 1 when drawn,
+//                                                          0 when there is nothing to draw yet, -1 when it failed
 //   int   asciiss_fps(void *engine)
 //   void  asciiss_reload(void *engine)                     after the settings changed
 //   void  asciiss_destroy(void *engine)                    with its context current
@@ -21,7 +28,7 @@ using AsciiSS.Shadertoy;
 
 namespace AsciiSS
 {
-    public static unsafe class MacSaver
+    public static unsafe class SaverLibrary
     {
         static bool started;
         static IntPtr openGl;
@@ -60,8 +67,18 @@ namespace AsciiSS
             {
                 if (started) return 1;
                 UnixPlatform.Install(Text(settingsFolder));
-                Platform.Music = Music;
-                openGl = NativeLibrary.Load("/System/Library/Frameworks/OpenGL.framework/OpenGL");
+                if (UnixPlatform.Mac)
+                {
+                    Platform.Music = Music;
+                    openGl = NativeLibrary.Load("/System/Library/Frameworks/OpenGL.framework/OpenGL");
+                }
+                else
+                {
+                    // in someone else's process, such as the lock screen's: no X11 context of its
+                    // own, and the log on standard error as well, which ends up in the journal
+                    Platform.HiddenGl = () => null;
+                    Log.Echo = true;
+                }
                 started = true;
                 Log.Write("started " + Platform.Version + " in " + Platform.DataFolder);
                 return 1;
@@ -78,26 +95,7 @@ namespace AsciiSS
         {
             try
             {
-                var gl = GlRenderer.Create(new GlApi(Proc, true), out string why);
-                if (gl == null)
-                {
-                    Log.Write("OpenGL will not draw: " + why);
-                    return IntPtr.Zero;
-                }
-                var engine = new Engine(Config.Load(), gl) { Thumbnail = thumbnail != 0, Live = thumbnail == 0 };
-                Log.Write((thumbnail != 0 ? "thumbnail, " : "") + gl.Description);
-                // for trying it out (make snap in ../mac): an animation, a scene and a picture of it
-                string pin = Environment.GetEnvironmentVariable("ASCIISS_ANIM");
-                if (!string.IsNullOrEmpty(pin)) engine.Pin = pin;
-                if (ulong.TryParse(Environment.GetEnvironmentVariable("ASCIISS_SEED"), out ulong seed)) engine.Seed = seed;
-                string snap = Environment.GetEnvironmentVariable("ASCIISS_SNAP");
-                if (!string.IsNullOrEmpty(snap) && thumbnail == 0)
-                {
-                    engine.SnapPath = snap;
-                    engine.SnapAfter = 3;
-                    engine.Snapped = path => Log.Write("wrote " + path + ": " + engine.Showing + ", " + engine.RendererName);
-                }
-                return GCHandle.ToIntPtr(GCHandle.Alloc(new Saver { Gl = gl, Engine = engine }));
+                return Make(new GlApi(Proc, true), thumbnail != 0);
             }
             catch (Exception e)
             {
@@ -106,20 +104,77 @@ namespace AsciiSS
             }
         }
 
-        [UnmanagedCallersOnly(EntryPoint = "asciiss_draw")]
-        public static int Draw(IntPtr handle, int width, int height)
+        /// <summary>For a program whose OpenGL is not the system's library, such as Qt's through EGL:
+        /// <paramref name="proc"/> looks up each entry point in the context current now.</summary>
+        [UnmanagedCallersOnly(EntryPoint = "asciiss_create_gl")]
+        public static IntPtr CreateGl(int thumbnail, IntPtr proc, int core)
         {
-            var s = Of(handle);
-            if (s == null) return 0;
+            if (proc == IntPtr.Zero) return IntPtr.Zero;
             try
             {
+                var lookup = (delegate* unmanaged<byte*, IntPtr>)proc;
+                IntPtr Find(string name)
+                {
+                    byte[] z = Encoding.ASCII.GetBytes(name + "\0");
+                    fixed (byte* p = z) return lookup(p);
+                }
+                return Make(new GlApi(Find, core != 0), thumbnail != 0);
+            }
+            catch (Exception e)
+            {
+                Log.Write("create: " + e);
+                return IntPtr.Zero;
+            }
+        }
+
+        static IntPtr Make(GlApi api, bool thumbnail)
+        {
+            var gl = GlRenderer.Create(api, out string why);
+            if (gl == null)
+            {
+                Log.Write("OpenGL will not draw: " + why);
+                return IntPtr.Zero;
+            }
+            var engine = new Engine(Config.Load(), gl) { Thumbnail = thumbnail, Live = !thumbnail };
+            Log.Write((thumbnail ? "thumbnail, " : "") + gl.Description);
+            // for trying it out (make snap in ../mac): an animation, a scene and a picture of it
+            string pin = Environment.GetEnvironmentVariable("ASCIISS_ANIM");
+            if (!string.IsNullOrEmpty(pin)) engine.Pin = pin;
+            if (ulong.TryParse(Environment.GetEnvironmentVariable("ASCIISS_SEED"), out ulong seed)) engine.Seed = seed;
+            string snap = Environment.GetEnvironmentVariable("ASCIISS_SNAP");
+            if (!string.IsNullOrEmpty(snap) && !thumbnail)
+            {
+                engine.SnapPath = snap;
+                engine.SnapAfter = 3;
+                engine.Snapped = path => Log.Write("wrote " + path + ": " + engine.Showing + ", " + engine.RendererName);
+            }
+            return GCHandle.ToIntPtr(GCHandle.Alloc(new Saver { Gl = gl, Engine = engine }));
+        }
+
+        [UnmanagedCallersOnly(EntryPoint = "asciiss_draw")]
+        public static int Draw(IntPtr handle, int width, int height) => Frame(handle, 0, width, height) > 0 ? 1 : 0;
+
+        [UnmanagedCallersOnly(EntryPoint = "asciiss_draw_to")]
+        public static int DrawTo(IntPtr handle, uint framebuffer, int width, int height) => Frame(handle, framebuffer, width, height);
+
+        static int Frame(IntPtr handle, uint framebuffer, int width, int height)
+        {
+            var s = Of(handle);
+            if (s == null) return -1;
+            try
+            {
+                var api = s.Gl.Api;
+                // the view's framebuffer may be a new one after a resize; and with a screen each
+                // on one thread, the shader scenes must draw with this engine's context
+                api.Screen = framebuffer;
+                GlApi.Current = api;
                 return s.Engine.Frame(width, height) ? 1 : 0;
             }
             catch (Exception e)
             {
                 // once is enough in the log, not thirty times a second
                 if (s.Failures++ < 3) Log.Write("draw: " + e);
-                return 0;
+                return -1;
             }
         }
 

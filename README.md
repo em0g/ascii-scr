@@ -14,7 +14,7 @@
 
 <p align="center">
   <a href="https://github.com/em0g/ascii-scr/releases/latest"><b>Download</b></a> for Windows, Linux and macOS
-  &nbsp;·&nbsp; Install on <a href="#windows">Windows</a>, <a href="#linux">Linux</a>, <a href="#macos">macOS</a>
+  &nbsp;·&nbsp; Install on <a href="#windows">Windows</a>, <a href="#linux">Linux</a>, <a href="#kde-plasma">KDE Plasma</a>, <a href="#macos">macOS</a>
   &nbsp;·&nbsp; <a href="windows/README.md">Full documentation</a>
 </p>
 
@@ -202,6 +202,52 @@ It also runs on its own:
 There is no music on Linux. Without a C compiler, `make AOT=0` builds a program that
 carries .NET with it instead.
 
+### KDE Plasma
+
+On KDE Plasma 6 the screen saver can run on the lock screen, the way the `.saver` runs in
+macOS's screen saver: the screen locks, and the animation goes on behind the clock and the
+password field until you unlock. This works on Wayland and on X11, and needs nothing from
+XScreenSaver. It is a wallpaper for the lock screen, in which the same engine as `asciiss`
+draws with Plasma's own OpenGL.
+
+On the battery it shows a still image instead, because the animation keeps the processor
+as busy as `asciiss` does. A box in its settings lets it draw on the battery too.
+
+There is no download for it yet. To build it you need the
+[.NET 10 SDK](https://dotnet.microsoft.com/download), clang, cmake and Qt 6's development
+files (`qt6-base` and `qt6-declarative` on Arch, `qt6-base-dev` and `qt6-declarative-dev` on
+Debian and Ubuntu):
+
+```sh
+git clone https://github.com/em0g/ascii-scr.git
+cd ascii-scr/kde
+make install       # into ~/.local/share/plasma/wallpapers
+make lock-screen   # chooses it for the lock screen, keeping its image for the battery
+```
+
+Then lock the screen with Meta+L. You can also choose it yourself in **System Settings →
+Screen Locking**, under **Appearance**, where it is the **Wallpaper type** *ASCII Screen
+Saver*. Its settings are there: a preview, the animation, the picture-tube profile, the shader, and the
+reef's status line, which are saved at once to the settings file that `asciiss` reads; and
+the still image and whether to draw on the battery, which are saved with **Apply**.
+
+Plasma turns the screen off a minute after it locks. To watch the screen saver for longer,
+raise **When locked, turn off screen after** in **System Settings → Power Management**.
+
+If the screen saver ever crashes, the lock screen starts again with Qt's software renderer.
+There the wallpaper does not start the screen saver and shows the still image, so the lock
+screen keeps working and you can unlock as usual. It tries the screen saver again the next
+time the screen locks.
+
+Other things `make` can do in `kde`:
+
+| Command | What it does |
+|---|---|
+| `make preview` | shows the wallpaper in a window, as the lock screen draws it; b pretends to be on the battery |
+| `make check` | takes a picture of it drawing, on the battery and with software rendering, and checks each |
+| `make greeter` | runs the lock screen itself in a window with it, without locking anything |
+| `make uninstall` | removes it, and gives the lock screen back its image |
+
 ### macOS
 
 On macOS it is a `.saver` for System Settings, for Apple silicon and Intel, on macOS 13
@@ -258,6 +304,7 @@ Other things `make` can do in `mac`:
 | `windows/` | the Windows screen saver and its settings panel (.NET Framework 4.8) |
 | `unix/` | the Linux program, which also serves as the engine of the macOS screen saver (.NET 10, compiled to native code) |
 | `mac/` | the macOS `.saver`, in Swift, which draws with that engine |
+| `kde/` | the KDE Plasma lock screen's wallpaper, in QML and C++, which draws with that engine too |
 | `Sources/` | the original ASCII Reef for macOS, with its README in [README.macos.md](README.macos.md) |
 
 [windows/README.md](windows/README.md) has the rest:

@@ -1,0 +1,18 @@
+{
+    "KPackageStructure": "Plasma/Wallpaper",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "em0g"
+            }
+        ],
+        "Description": "Animations drawn in text characters on a picture tube, live on the lock screen",
+        "Icon": "preferences-desktop-screensaver",
+        "Id": "io.github.em0g.asciiss",
+        "License": "MIT",
+        "Name": "ASCII Screen Saver",
+        "Version": "@PROJECT_VERSION@",
+        "Website": "https://github.com/em0g/ascii-scr"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

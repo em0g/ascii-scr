@@ -5,7 +5,7 @@ let saverLog = Logger(subsystem: "io.github.em0g.asciiss", category: "saver")
 
 /// The engine: the same C# as on Windows and Linux (../core), built as asciiss.dylib, which
 /// lies in the bundle's Frameworks folder. What each function does is in
-/// ../unix/src/MacSaver.cs. Loaded once for the whole process, however many screens show it.
+/// ../unix/src/SaverLibrary.cs. Loaded once for the whole process, however many screens show it.
 final class Library {
     static let shared: Library? = Library()
 
