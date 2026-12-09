@@ -227,9 +227,11 @@ make lock-screen   # chooses it for the lock screen, keeping its image for the b
 
 Then lock the screen with Meta+L. You can also choose it yourself in **System Settings →
 Screen Locking**, under **Appearance**, where it is the **Wallpaper type** *ASCII Screen
-Saver*. Its settings are there: a preview, the animation, the picture-tube profile, the shader, and the
-reef's status line, which are saved at once to the settings file that `asciiss` reads; and
-the still image and whether to draw on the battery, which are saved with **Apply**.
+Saver*. Its settings are there, with a preview: the animation, the shader and the reef's
+status line; the picture tube's profile and its effects, screen, colors and characters, as in
+cool-retro-term, each with a tooltip that says what it does. These are saved at once to the
+settings file that `asciiss` reads. The still image and whether to draw on the battery are
+saved with **Apply**.
 
 Plasma turns the screen off a minute after it locks. To watch the screen saver for longer,
 raise **When locked, turn off screen after** in **System Settings → Power Management**.

@@ -217,8 +217,11 @@ namespace AsciiSS
         public static float MusicVolume() => Music.Wanted;
 
         /// <summary>For the options sheet. A setting as section.key; choices:section.key, its
-        /// choices as key TAB label lines; profiles, the picture-tube profiles; shaders, the
-        /// shaders as id TAB name lines; file, where the settings are.</summary>
+        /// choices as key TAB label lines; about:section.key, what it is, as name TAB value
+        /// lines (kind, label, help, enabled; and min, max and step for a slider);
+        /// text:section.key=value, a slider's value as it is shown beside it; profiles, the
+        /// picture-tube profiles; shaders, the shaders as id TAB name lines; file, where the
+        /// settings are.</summary>
         [UnmanagedCallersOnly(EntryPoint = "asciiss_get")]
         public static int Get(byte* key, byte* buffer, int size)
         {
@@ -247,16 +250,57 @@ namespace AsciiSS
                 case "shaders":
                     return string.Join("\n", Library.All().Select(s => s.Id + "\t" + s.Name));
             }
+            int colon = key.IndexOf(':');
+            string what = colon > 0 ? key.Substring(0, colon) : "";
+            string name = key.Substring(colon + 1), value = null;
+            if (what == "text")
+            {
+                int eq = name.IndexOf('=');
+                if (eq < 0) throw new ArgumentException("no value in " + key);
+                value = name.Substring(eq + 1);
+                name = name.Substring(0, eq);
+            }
             var c = Config.Load();
-            bool choices = key.StartsWith("choices:");
-            if (choices) key = key.Substring(8);
-            int dot = key.IndexOf('.');
-            Values v = dot > 0 ? c.Find(key.Substring(0, dot)) : null;
-            Option o = v?.Section.Find(key.Substring(dot + 1));
-            if (o == null) throw new ArgumentException("no setting " + key);
-            if (!choices) return o.Write(v.Get(o.Key));
-            if (o is Choice ch) return string.Join("\n", ch.Items.Select(i => i.Key + "\t" + i.Label));
-            return "";
+            int dot = name.IndexOf('.');
+            Values v = dot > 0 ? c.Find(name.Substring(0, dot)) : null;
+            Option o = v?.Section.Find(name.Substring(dot + 1));
+            if (o == null) throw new ArgumentException("no setting " + name);
+            switch (what)
+            {
+                case "":
+                    return o.Write(v.Get(o.Key));
+                case "choices":
+                    return o is Choice ch ? string.Join("\n", ch.Items.Select(i => i.Key + "\t" + i.Label)) : "";
+                case "about":
+                    return About(v, o);
+                case "text":
+                    return o is Slider s && o.Read(value) is float f ? s.Text(f) : value;
+            }
+            throw new ArgumentException("no " + what + ": in " + key);
+        }
+
+        static string About(Values v, Option o)
+        {
+            string kind = o switch
+            {
+                Slider _ => "slider", Toggle _ => "toggle", Choice _ => "choice",
+                ColorOption _ => "color", FontOption _ => "font", _ => "text",
+            };
+            var lines = new System.Collections.Generic.List<string>
+            {
+                "kind\t" + kind,
+                "label\t" + o.Label,
+                "help\t" + (o.Help ?? "").Replace('\n', ' ').Replace('\t', ' '),
+                "enabled\t" + (o.EnabledWhen == null || o.EnabledWhen(v) ? "1" : "0"),
+            };
+            if (o is Slider s)
+            {
+                var inv = System.Globalization.CultureInfo.InvariantCulture;
+                lines.Add("min\t" + s.Min.ToString(inv));
+                lines.Add("max\t" + s.Max.ToString(inv));
+                lines.Add("step\t" + s.Step.ToString(inv));
+            }
+            return string.Join("\n", lines);
         }
 
         /// <summary>A setting as section.key, or profile, which sets the picture tube's settings
