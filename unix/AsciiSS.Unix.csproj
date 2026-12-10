@@ -16,7 +16,7 @@
     <PublishAot>true</PublishAot>
     <IsAotCompatible>true</IsAotCompatible>
     <OptimizationPreference>Speed</OptimizationPreference>
-    <Version>1.3.0</Version>
+    <Version>1.4.0</Version>
     <Product>ASCII screen saver</Product>
     <Copyright>MIT license; ASCII Reef (c) 2026 a0s</Copyright>
     <!-- WebRequest for fetching shaders; the Windows-only parts of the core are not called here -->
